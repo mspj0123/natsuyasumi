@@ -285,10 +285,10 @@ function seedItems(){
 /* ---------- 共有ストレージ（サーバー保存） ----------
    全員が同じURLを開くと、同じデータを見られる。
    保存先はこの REMOTE 設定を差し替えれば別サービスにも移せる。 */
-// ここに Google Apps Script ウェブアプリの /exec URL を貼る。
-// 未設定なら「この端末のみ」のローカル保存で動作する。
-const REMOTE_URL = '__EXEC_URL__';
-const REMOTE_ON = /^https?:\/\//.test(REMOTE_URL);
+// 保存先。val.town が同一オリジンでページ配信とデータ保存を兼ねるため相対パスでよい。
+// 空にすると「この端末のみ」のローカル保存で動作する。
+const REMOTE_URL = '/data';
+const REMOTE_ON = !!REMOTE_URL && REMOTE_URL !== '__EXEC_URL__';
 
 function cacheLocal(){ try{ localStorage.setItem(KEY, JSON.stringify({rev, items})); }catch(e){} }
 function readLocal(){
