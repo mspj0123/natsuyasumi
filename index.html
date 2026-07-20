@@ -176,6 +176,11 @@ li.item.done .text{color:#9a9080;text-decoration:line-through;text-decoration-co
 
 footer{margin-top:34px;text-align:center;font-size:11.5px;color:#a9a091;line-height:1.8}
 .footer-acts{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.sync{display:inline-block;margin-left:4px;font-weight:700}
+.sync[data-s="ok"]{color:var(--wakatake)}
+.sync[data-s="saving"]{color:var(--sora)}
+.sync[data-s="offline"],.sync[data-s="error"]{color:#b0885f}
+.sync[data-s="need-verify"]{color:var(--suika)}
 .toast{
   position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ai);color:var(--kinari);
   font-family:var(--disp);font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;
@@ -226,7 +231,7 @@ footer{margin-top:34px;text-align:center;font-size:11.5px;color:#a9a091;line-hei
   <main id="view"></main>
 
   <footer>
-    書いたことはこの端末に保存されます。
+    みんなで共有・サーバーに保存されます。<span id="sync" class="sync"></span>
     <div class="footer-acts">
       <button class="btn ghost" id="exportBtn">文字でコピー</button>
       <button class="btn ghost" id="saveFileBtn">ファイルに書き出す</button>
@@ -268,7 +273,7 @@ let mode = 'list';
 let hideDone = false;
 let editingId = null;
 let calYear = 2026, calMonth = 7; // 0-indexed: 7 = 8月
-let memoryOnly = false;
+let rev = 0, syncState = 'offline';
 
 const $ = s => document.querySelector(s);
 const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
@@ -277,23 +282,85 @@ function seedItems(){
   return SEED.map(([who,text]) => ({id:uid(), who, text, date:null, done:false}));
 }
 
-function load(){
+/* ---------- 共有ストレージ（サーバー保存） ----------
+   全員が同じURLを開くと、同じデータを見られる。
+   保存先はこの REMOTE 設定を差し替えれば別サービスにも移せる。 */
+const REMOTE = { base:'https://kvdb.io', bucket:'Rw8V6jaY75ac3psJt5Lgqz', key:'natsuyasumi' };
+const REMOTE_URL = `${REMOTE.base}/${REMOTE.bucket}/${REMOTE.key}`;
+
+function cacheLocal(){ try{ localStorage.setItem(KEY, JSON.stringify({rev, items})); }catch(e){} }
+function readLocal(){
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ items = JSON.parse(raw); return; }
-  }catch(e){ /* まだ何も保存されていない */ }
-  items = seedItems();
-  save();
+    if(!raw) return null;
+    const d = JSON.parse(raw);
+    if(Array.isArray(d)) return {rev:0, items:d};                 // 旧形式（端末保存のみ）
+    if(d && Array.isArray(d.items)) return {rev:d.rev||0, items:d.items};
+  }catch(e){}
+  return null;
 }
-let saveTimer = null;
-function save(){
+
+function setSync(s){
+  syncState = s;
+  const el = $('#sync'); if(!el) return;
+  const map = {
+    ok:'✓ みんなと同期中', saving:'保存中…',
+    offline:'オフライン（この端末に一時保存）',
+    error:'同期エラー（あとで自動で再試行します）',
+    'need-verify':'⚠ 共有の有効化待ち（届いたメールで認証してください）'
+  };
+  el.textContent = map[s] || ''; el.dataset.s = s;
+}
+
+let pulling = false;
+async function pull(initial){
+  if(pulling) return; pulling = true;
   try{
-    localStorage.setItem(KEY, JSON.stringify(items));
-  }catch(e){
-    if(!memoryOnly){ memoryOnly = true; toast('保存できませんでした（この画面の間だけ有効）'); }
+    const res = await fetch(REMOTE_URL, {cache:'no-store'});
+    if(res.status === 404){
+      if(initial) await push();                                  // サーバーに未作成→今の内容で作る
+    } else if(res.ok){
+      let d = null; try{ d = JSON.parse(await res.text()); }catch(_){}
+      if(d && Array.isArray(d.items) && editingId === null && (initial || (d.rev||0) > rev)){
+        items = d.items; rev = d.rev || 0; cacheLocal(); render();
+      }
+      if(syncState !== 'need-verify') setSync('ok');
+    } else if(res.status === 403){ setSync('need-verify'); }
+  }catch(e){ setSync('offline'); }
+  finally{ pulling = false; }
+}
+
+let pushTimer = null, pushing = false, pendingPush = false;
+function schedulePush(){ clearTimeout(pushTimer); pushTimer = setTimeout(push, 400); }
+async function push(){
+  if(pushing){ pendingPush = true; return; }
+  pushing = true; setSync('saving');
+  rev = (rev||0) + 1;
+  const body = JSON.stringify({rev, items});
+  cacheLocal();
+  try{
+    const res = await fetch(REMOTE_URL, {method:'PUT', body});
+    if(res.ok) setSync('ok');
+    else if(res.status === 403) setSync('need-verify');
+    else setSync('error');
+  }catch(e){ setSync('offline'); }
+  finally{
+    pushing = false;
+    if(pendingPush){ pendingPush = false; schedulePush(); }
   }
 }
-function persist(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 150); }
+
+function persist(){ cacheLocal(); schedulePush(); }
+
+async function boot(){
+  const local = readLocal();
+  if(local){ items = local.items; rev = local.rev || 0; }
+  else { items = seedItems(); }
+  render();
+  await pull(true);
+  setInterval(()=>{ if(document.visibilityState==='visible') pull(false); }, 6000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') pull(false); });
+}
 
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -510,7 +577,7 @@ $('#resetBtn').onclick = ()=>{
   }
 };
 
-load(); render();
+boot();
 </script>
 </body>
 </html>
