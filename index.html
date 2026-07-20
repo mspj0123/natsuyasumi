@@ -180,7 +180,7 @@ footer{margin-top:34px;text-align:center;font-size:11.5px;color:#a9a091;line-hei
 .sync[data-s="ok"]{color:var(--wakatake)}
 .sync[data-s="saving"]{color:var(--sora)}
 .sync[data-s="offline"],.sync[data-s="error"]{color:#b0885f}
-.sync[data-s="need-verify"]{color:var(--suika)}
+.sync[data-s="local-only"]{color:#b0885f}
 .toast{
   position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ai);color:var(--kinari);
   font-family:var(--disp);font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;
@@ -285,8 +285,10 @@ function seedItems(){
 /* ---------- 共有ストレージ（サーバー保存） ----------
    全員が同じURLを開くと、同じデータを見られる。
    保存先はこの REMOTE 設定を差し替えれば別サービスにも移せる。 */
-const REMOTE = { base:'https://kvdb.io', bucket:'Rw8V6jaY75ac3psJt5Lgqz', key:'natsuyasumi' };
-const REMOTE_URL = `${REMOTE.base}/${REMOTE.bucket}/${REMOTE.key}`;
+// ここに Google Apps Script ウェブアプリの /exec URL を貼る。
+// 未設定なら「この端末のみ」のローカル保存で動作する。
+const REMOTE_URL = '__EXEC_URL__';
+const REMOTE_ON = /^https?:\/\//.test(REMOTE_URL);
 
 function cacheLocal(){ try{ localStorage.setItem(KEY, JSON.stringify({rev, items})); }catch(e){} }
 function readLocal(){
@@ -307,25 +309,29 @@ function setSync(s){
     ok:'✓ みんなと同期中', saving:'保存中…',
     offline:'オフライン（この端末に一時保存）',
     error:'同期エラー（あとで自動で再試行します）',
-    'need-verify':'⚠ 共有の有効化待ち（届いたメールで認証してください）'
+    'local-only':'この端末のみに保存（共有先が未設定）'
   };
   el.textContent = map[s] || ''; el.dataset.s = s;
 }
 
 let pulling = false;
 async function pull(initial){
+  if(!REMOTE_ON){ setSync('local-only'); return; }
   if(pulling) return; pulling = true;
   try{
-    const res = await fetch(REMOTE_URL, {cache:'no-store'});
-    if(res.status === 404){
-      if(initial) await push();                                  // サーバーに未作成→今の内容で作る
-    } else if(res.ok){
+    const res = await fetch(REMOTE_URL, {cache:'no-store', redirect:'follow'});
+    if(res.ok){
       let d = null; try{ d = JSON.parse(await res.text()); }catch(_){}
-      if(d && Array.isArray(d.items) && editingId === null && (initial || (d.rev||0) > rev)){
-        items = d.items; rev = d.rev || 0; cacheLocal(); render();
-      }
-      if(syncState !== 'need-verify') setSync('ok');
-    } else if(res.status === 403){ setSync('need-verify'); }
+      if(d && Array.isArray(d.items)){
+        const sRev = d.rev || 0;
+        if(initial && d.items.length === 0 && items.length){
+          await push();                                     // サーバーが空→今の内容で初期化
+        } else if(editingId === null && (initial || sRev > rev)){
+          items = d.items; rev = sRev; cacheLocal(); render();
+        }
+        setSync('ok');
+      } else { setSync('error'); }
+    } else { setSync('error'); }
   }catch(e){ setSync('offline'); }
   finally{ pulling = false; }
 }
@@ -333,16 +339,23 @@ async function pull(initial){
 let pushTimer = null, pushing = false, pendingPush = false;
 function schedulePush(){ clearTimeout(pushTimer); pushTimer = setTimeout(push, 400); }
 async function push(){
+  if(!REMOTE_ON){ setSync('local-only'); return; }
   if(pushing){ pendingPush = true; return; }
   pushing = true; setSync('saving');
   rev = (rev||0) + 1;
   const body = JSON.stringify({rev, items});
   cacheLocal();
   try{
-    const res = await fetch(REMOTE_URL, {method:'PUT', body});
-    if(res.ok) setSync('ok');
-    else if(res.status === 403) setSync('need-verify');
-    else setSync('error');
+    const res = await fetch(REMOTE_URL, {
+      method:'POST', redirect:'follow',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},   // text/plain でプリフライト回避
+      body
+    });
+    if(res.ok){
+      let d = null; try{ d = JSON.parse(await res.text()); }catch(_){}
+      if(d && d.ok){ if(d.rev) rev = d.rev; cacheLocal(); setSync('ok'); }
+      else setSync('error');
+    } else setSync('error');
   }catch(e){ setSync('offline'); }
   finally{
     pushing = false;
