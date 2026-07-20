@@ -517,8 +517,9 @@ function renderCal(){
     </div>
     <div class="unscheduled">
       <div class="group-head"><span>日にち未定</span><span class="n">${noDate.length}件</span><span class="line"></span></div>
-      ${noDate.length ? `<ul class="items">${noDate.map(itemHTML).join('')}</ul>`
-                      : `<div class="empty">ぜんぶ日にちが決まっています。</div>`}
+      ${noDate.length
+        ? `<div class="empty">日にち未定が ${noDate.length}件 あります。<br>「リスト」タブで内容の確認や日にちの設定ができます。</div>`
+        : `<div class="empty">ぜんぶ日にちが決まっています。</div>`}
     </div>`;
 
   $('#prevM').onclick = ()=>{ calMonth--; if(calMonth<0){calMonth=11;calYear--;} render(); };
