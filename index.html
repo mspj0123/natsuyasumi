@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夏休みやりたいことリスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ai:#173A5E;        /* 藍 */
+  --sora:#6FA8CF;      /* 空 */
+  --suika:#D93E33;     /* 朱肉 */
+  --wakatake:#3F8F72;  /* 若竹 */
+  --kinari:#FBF6E9;    /* 生成り */
+  --kinari2:#F3EAD5;
+  --sumi:#2B2724;
+  --usu:#CFC4A8;
+  --shadow:0 2px 0 rgba(23,58,94,.14);
+  --disp:"Zen Maru Gothic","Hiragino Maru Gothic ProN","ヒラギノ丸ゴ ProN",system-ui,sans-serif;
+  --body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--body);
+  color:var(--sumi);
+  background-color:var(--kinari);
+  background-image:
+    repeating-linear-gradient(0deg,transparent 0 31px,rgba(111,168,207,.28) 31px 32px),
+    radial-gradient(circle at 12% 8%, rgba(217,62,51,.06), transparent 45%);
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 80px}
+
+/* ---------- header ---------- */
+header{position:relative;padding:22px 0 14px}
+.eyebrow{font-family:var(--disp);font-size:12px;letter-spacing:.34em;color:var(--sora);font-weight:700}
+h1{
+  font-family:var(--disp);font-weight:900;
+  font-size:clamp(30px,8.5vw,46px);line-height:1.1;margin:6px 0 0;color:var(--ai);
+}
+h1 .sun{color:var(--suika)}
+.subtitle{margin:10px 0 0;font-size:13px;color:#6d6455}
+
+/* progress stamp card */
+.card{
+  margin-top:18px;background:#fff;border:2px solid var(--ai);border-radius:14px;
+  padding:14px 14px 12px;box-shadow:var(--shadow);
+}
+.card-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.card-title{font-family:var(--disp);font-weight:700;font-size:14px;color:var(--ai)}
+.count{font-family:var(--disp);font-weight:900;color:var(--suika);font-size:22px;line-height:1}
+.count small{font-size:12px;color:#8a8070;font-weight:500;margin-left:2px}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--usu);background:#fff}
+.dot.on{background:var(--suika);border-color:var(--suika)}
+
+/* ---------- controls ---------- */
+.tabs{display:flex;gap:6px;margin:20px 0 0;flex-wrap:wrap}
+.tab{
+  font-family:var(--disp);font-weight:700;font-size:13px;
+  padding:8px 14px;border-radius:999px;border:2px solid var(--ai);
+  background:#fff;color:var(--ai);cursor:pointer;line-height:1;
+}
+.tab[aria-pressed="true"]{background:var(--ai);color:var(--kinari)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sora);outline-offset:2px}
+
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+.switch{display:flex;border:2px solid var(--ai);border-radius:999px;overflow:hidden;background:#fff}
+.switch button{
+  font-family:var(--disp);font-weight:700;font-size:13px;padding:7px 16px;border:0;background:transparent;
+  color:var(--ai);cursor:pointer
+}
+.switch button[aria-pressed="true"]{background:var(--sora);color:#fff}
+.check{font-size:12px;color:#6d6455;display:flex;align-items:center;gap:6px;cursor:pointer}
+
+/* ---------- add form ---------- */
+.add{margin-top:14px;background:var(--kinari2);border:2px dashed var(--ai);border-radius:14px;padding:12px}
+.add-row{display:flex;gap:8px;flex-wrap:wrap}
+.add input[type=text]{flex:1 1 200px;min-width:0}
+input,select{
+  font-family:var(--body);font-size:15px;padding:9px 10px;border:1.5px solid var(--usu);
+  border-radius:9px;background:#fff;color:var(--sumi)
+}
+.btn{
+  font-family:var(--disp);font-weight:700;font-size:14px;padding:9px 18px;border-radius:9px;
+  border:0;background:var(--ai);color:var(--kinari);cursor:pointer
+}
+.btn.ghost{background:#fff;color:var(--ai);border:1.5px solid var(--ai)}
+.btn.danger{background:var(--suika)}
+
+/* ---------- list ---------- */
+.group-head{
+  display:flex;align-items:center;gap:10px;margin:26px 0 8px;
+  font-family:var(--disp);font-weight:900;font-size:17px;color:var(--ai)
+}
+.group-head .line{flex:1;height:2px;background:var(--usu)}
+.group-head .n{font-size:12px;color:#8a8070;font-weight:500}
+
+ul.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+li.item{
+  display:flex;align-items:flex-start;gap:11px;background:#fff;border:1.5px solid var(--usu);
+  border-radius:12px;padding:10px 11px;box-shadow:0 1px 0 rgba(0,0,0,.04)
+}
+li.item.done{background:#fdfaf1;border-style:solid;border-color:#e6dcc4}
+
+/* the signature: hanko stamp button */
+.stamp{
+  flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:2px dashed var(--usu);
+  background:#fff;cursor:pointer;position:relative;display:grid;place-items:center;
+  font-family:var(--disp);font-weight:900;font-size:15px;color:transparent;transition:transform .12s
+}
+.stamp:hover{transform:scale(1.06)}
+.stamp:active{transform:scale(.9)}
+li.item.done .stamp{
+  border:2.5px solid var(--suika);border-style:solid;color:var(--suika);
+  transform:rotate(-11deg);background:#fff6f4;
+  animation:press .3s ease-out
+}
+@keyframes press{0%{transform:rotate(-11deg) scale(1.5);opacity:.2}60%{transform:rotate(-11deg) scale(.92)}100%{transform:rotate(-11deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.stamp,li.item.done .stamp{animation:none;transition:none}}
+
+.body{flex:1;min-width:0}
+.text{font-size:15.5px;line-height:1.45;word-break:break-word}
+li.item.done .text{color:#9a9080;text-decoration:line-through;text-decoration-color:rgba(217,62,51,.5)}
+.meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.who{
+  font-family:var(--disp);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;color:#fff
+}
+.who.mom{background:var(--suika)}
+.who.dad{background:var(--ai)}
+.who.kid{background:var(--wakatake)}
+.date{font-size:12px;color:#6d6455;border:1px solid var(--usu);border-radius:999px;padding:3px 8px;background:#fff}
+.date.none{color:#a9a091}
+.acts{display:flex;gap:4px;flex:0 0 auto}
+.icon{
+  width:30px;height:30px;border-radius:8px;border:1px solid var(--usu);background:#fff;cursor:pointer;
+  font-size:14px;line-height:1;display:grid;place-items:center;color:#6d6455
+}
+.icon:hover{border-color:var(--ai);color:var(--ai)}
+.edit-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.edit-row input[type=text]{flex:1 1 180px}
+
+.empty{
+  text-align:center;padding:36px 16px;color:#8a8070;font-size:14px;
+  border:2px dashed var(--usu);border-radius:14px;margin-top:18px;background:#fff8
+}
+
+/* ---------- calendar ---------- */
+.cal-head{display:flex;align-items:center;justify-content:center;gap:14px;margin:20px 0 12px}
+.cal-head .m{font-family:var(--disp);font-weight:900;font-size:22px;color:var(--ai);min-width:150px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{font-family:var(--disp);font-size:11px;font-weight:700;text-align:center;color:#8a8070;padding:4px 0}
+.dow.s{color:var(--sora)}.dow.n{color:var(--suika)}
+.day{
+  min-height:74px;background:#fff;border:1.5px solid #e8dfc9;border-radius:9px;padding:4px 4px 5px;
+  font-size:11px;overflow:hidden
+}
+.day.pad{background:transparent;border-color:transparent}
+.day .num{font-family:var(--disp);font-weight:700;color:var(--ai);font-size:12px}
+.day.today{border-color:var(--suika);box-shadow:0 0 0 2px rgba(217,62,51,.18)}
+.day .num.sun{color:var(--suika)}.day .num.sat{color:var(--sora)}
+.ev{
+  display:block;width:100%;text-align:left;border:0;border-radius:5px;padding:2px 4px;margin-top:3px;
+  font-size:10.5px;line-height:1.25;color:#fff;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--body)
+}
+.ev.mom{background:var(--suika)}.ev.dad{background:var(--ai)}.ev.kid{background:var(--wakatake)}
+.ev.fin{opacity:.42;text-decoration:line-through}
+.more{font-size:10px;color:#8a8070;margin-top:2px}
+.legend{display:flex;gap:12px;justify-content:center;margin-top:14px;font-size:11.5px;color:#6d6455;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.unscheduled{margin-top:20px}
+
+footer{margin-top:34px;text-align:center;font-size:11.5px;color:#a9a091;line-height:1.8}
+.footer-acts{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ai);color:var(--kinari);
+  font-family:var(--disp);font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .25s;z-index:50
+}
+.toast.show{opacity:1}
+@media(max-width:520px){
+  .day{min-height:58px}
+  .acts{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">2 0 2 6 　N A T S U Y A S U M I</div>
+    <h1>夏休み<span class="sun">やりたいこと</span>ちょう</h1>
+    <p class="subtitle">できたら判子を押す。思いついたらいつでも足す。</p>
+
+    <div class="card">
+      <div class="card-top">
+        <span class="card-title">できたこと</span>
+        <span class="count"><span id="cnt">0</span><small>/ <span id="tot">0</span></small></span>
+      </div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="bar">
+    <div class="switch">
+      <button id="tabList" aria-pressed="true">リスト</button>
+      <button id="tabCal" aria-pressed="false">カレンダー</button>
+    </div>
+    <label class="check"><input type="checkbox" id="hideDone"> できたことを隠す</label>
+  </div>
+
+  <div class="add">
+    <div class="add-row">
+      <input type="text" id="newText" placeholder="やりたいことを書く" maxlength="80">
+      <select id="newWho"></select>
+      <input type="date" id="newDate">
+      <button class="btn" id="addBtn">ふやす</button>
+    </div>
+  </div>
+
+  <main id="view"></main>
+
+  <footer>
+    書いたことはこの端末に保存されます。
+    <div class="footer-acts">
+      <button class="btn ghost" id="exportBtn">文字でコピー</button>
+      <button class="btn ghost" id="saveFileBtn">ファイルに書き出す</button>
+      <button class="btn ghost" id="loadFileBtn">ファイルから読み込む</button>
+      <button class="btn ghost" id="resetBtn">最初の状態にもどす</button>
+      <input type="file" id="fileInput" accept="application/json" hidden>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'natsuyasumi2026:v1';
+const WHO = {mom:{label:'お母さん',cls:'mom'}, dad:{label:'お父さん',cls:'dad'}, kid:{label:'善斗',cls:'kid'}};
+
+const SEED = [
+  ['mom','涼しい場所に行く（川とか森）'],['mom','近所じゃないお風呂に行く'],['mom','道の駅に行く'],
+  ['mom','水族館に行く'],['mom','図書館で読書'],['mom','みんなでギョウザ作り'],['mom','お絵描き'],
+  ['mom','漢字テスト'],['mom','ボードゲーム（人生ゲーム、モノポリー）'],['mom','マリオ'],['mom','住宅展示場'],
+  ['dad','海に行く'],['dad','川に行く'],['dad','川でバーベキュー'],['dad','スケート'],
+  ['dad','プール（川越水上公園、西武園）'],['dad','山登り'],['dad','東京タワー'],['dad','スカイツリー'],
+  ['dad','大阪、京都、北海道'],['dad','新幹線'],['dad','雲海'],['dad','川下り'],['dad','星空'],
+  ['dad','自転車で海へ'],['dad','寝台列車'],['dad','旅行バス'],['dad','うまいラーメン'],['dad','うまいそば'],
+  ['dad','民宿、ビジネスホテル'],['dad','ドーミーイン'],['dad','川のそうじ'],['dad','家の大そうじ'],
+  ['dad','リビングのレイアウト'],['dad','テニス'],
+  ['kid','海に行く'],['kid','川に行く'],['kid','プールに行く'],['kid','すし たべたい'],
+  ['kid','しんぱち食堂でサバ食べる'],['kid','お母さんがダイエット'],['kid','かものはし'],['kid','ゲーム'],
+  ['kid','汰一と遊ぶ'],['kid','水でっぽう'],['kid','バナナスムージーのむ'],['kid','ぶどうジュースのむ'],
+  ['kid','海で生き物とり！！'],['kid','うきわプカプカ'],['kid','ボートで夜のおどりこ'],
+  ['kid','ベルツノガエルかう'],['kid','ねこをかう'],['kid','いぬをかう'],['kid','ハムスターをかう'],
+  ['kid','スキヤにいく'],['kid','かきんする'],['kid','花火する'],['kid','にゃんこ大戦争みんなでやる'],
+  ['kid','かきごおり'],['kid','クレープ食べる'],['kid','大トロ10貫'],['kid','お父さんの腹プニ'],
+  ['kid','ラーメン食べる'],['kid','アイスを食べる'],['kid','ゴロゴロ']
+];
+
+let items = [];
+let filter = 'all';
+let mode = 'list';
+let hideDone = false;
+let editingId = null;
+let calYear = 2026, calMonth = 7; // 0-indexed: 7 = 8月
+let memoryOnly = false;
+
+const $ = s => document.querySelector(s);
+const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+function seedItems(){
+  return SEED.map(([who,text]) => ({id:uid(), who, text, date:null, done:false}));
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ items = JSON.parse(raw); return; }
+  }catch(e){ /* まだ何も保存されていない */ }
+  items = seedItems();
+  save();
+}
+let saveTimer = null;
+function save(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(items));
+  }catch(e){
+    if(!memoryOnly){ memoryOnly = true; toast('保存できませんでした（この画面の間だけ有効）'); }
+  }
+}
+function persist(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 150); }
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- header + tabs ---------- */
+function renderTabs(){
+  const counts = {all:items.length};
+  Object.keys(WHO).forEach(k => counts[k] = items.filter(i=>i.who===k).length);
+  const defs = [['all','ぜんぶ'],['mom',WHO.mom.label],['dad',WHO.dad.label],['kid',WHO.kid.label]];
+  $('#tabs').innerHTML = defs.map(([k,l]) =>
+    `<button class="tab" data-f="${k}" aria-pressed="${filter===k}">${l} <span style="opacity:.6">${counts[k]}</span></button>`
+  ).join('');
+  $('#tabs').querySelectorAll('.tab').forEach(b =>
+    b.onclick = () => { filter = b.dataset.f; render(); });
+}
+
+function renderProgress(){
+  const list = visibleScope();
+  const done = list.filter(i=>i.done).length;
+  $('#cnt').textContent = done; $('#tot').textContent = list.length;
+  $('#dots').innerHTML = list.map(i=>`<span class="dot${i.done?' on':''}"></span>`).join('');
+}
+
+function visibleScope(){ return filter==='all' ? items : items.filter(i=>i.who===filter); }
+
+/* ---------- list view ---------- */
+function itemHTML(it){
+  const w = WHO[it.who];
+  if(editingId === it.id){
+    return `<li class="item" data-id="${it.id}">
+      <div class="body">
+        <div class="edit-row">
+          <input type="text" class="e-text" value="${esc(it.text)}" maxlength="80">
+          <select class="e-who">${Object.entries(WHO).map(([k,v])=>`<option value="${k}" ${k===it.who?'selected':''}>${v.label}</option>`).join('')}</select>
+          <input type="date" class="e-date" value="${it.date||''}">
+          <button class="btn e-save">なおす</button>
+          <button class="btn ghost e-cancel">やめる</button>
+        </div>
+      </div></li>`;
+  }
+  return `<li class="item${it.done?' done':''}" data-id="${it.id}">
+    <button class="stamp" title="${it.done?'もどす':'できた！'}" aria-label="${esc(it.text)} をできたにする" aria-pressed="${it.done}">済</button>
+    <div class="body">
+      <div class="text">${esc(it.text)}</div>
+      <div class="meta">
+        ${filter==='all'?`<span class="who ${w.cls}">${w.label}</span>`:''}
+        <span class="date${it.date?'':' none'}">${it.date? fmt(it.date) : '日にち未定'}</span>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="icon act-edit" title="なおす" aria-label="なおす">✎</button>
+      <button class="icon act-del" title="けす" aria-label="けす">✕</button>
+    </div></li>`;
+}
+
+function renderList(){
+  let list = visibleScope();
+  if(hideDone) list = list.filter(i=>!i.done);
+  if(!list.length){
+    $('#view').innerHTML = `<div class="empty">ここにはまだ何もありません。<br>上の欄からやりたいことを足してください。</div>`;
+    return;
+  }
+  let html = '';
+  if(filter === 'all'){
+    Object.entries(WHO).forEach(([k,v])=>{
+      const g = list.filter(i=>i.who===k);
+      if(!g.length) return;
+      const d = g.filter(i=>i.done).length;
+      html += `<div class="group-head"><span>${v.label}</span><span class="n">${d} / ${g.length}</span><span class="line"></span></div>
+               <ul class="items">${g.map(itemHTML).join('')}</ul>`;
+    });
+  } else {
+    html = `<ul class="items">${list.map(itemHTML).join('')}</ul>`;
+  }
+  $('#view').innerHTML = html;
+  bindList();
+}
+
+function bindList(){
+  $('#view').querySelectorAll('li.item').forEach(li=>{
+    const id = li.dataset.id;
+    const it = items.find(x=>x.id===id);
+    const q = s => li.querySelector(s);
+    if(q('.stamp')) q('.stamp').onclick = ()=>{ it.done = !it.done; persist(); render(); };
+    if(q('.act-edit')) q('.act-edit').onclick = ()=>{ editingId = id; render(); q; };
+    if(q('.act-del')) q('.act-del').onclick = ()=>{
+      if(confirm(`「${it.text}」をけしますか？`)){
+        items = items.filter(x=>x.id!==id); persist(); render(); toast('けしました');
+      }
+    };
+    if(q('.e-save')) q('.e-save').onclick = ()=>{
+      const t = q('.e-text').value.trim();
+      if(!t){ toast('やりたいことを書いてください'); return; }
+      it.text = t; it.who = q('.e-who').value; it.date = q('.e-date').value || null;
+      editingId = null; persist(); render();
+    };
+    if(q('.e-cancel')) q('.e-cancel').onclick = ()=>{ editingId = null; render(); };
+    if(q('.e-text')) { q('.e-text').focus(); q('.e-text').onkeydown = e => { if(e.key==='Enter') q('.e-save').click(); }; }
+  });
+}
+
+/* ---------- calendar view ---------- */
+function renderCal(){
+  const first = new Date(calYear, calMonth, 1);
+  const days = new Date(calYear, calMonth+1, 0).getDate();
+  const pad = first.getDay();
+  const scope = visibleScope().filter(i=>i.date);
+  const today = new Date(); const todayStr = ymd(today);
+
+  let cells = '';
+  for(let i=0;i<pad;i++) cells += `<div class="day pad"></div>`;
+  for(let d=1; d<=days; d++){
+    const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(calYear, calMonth, d).getDay();
+    const evs = scope.filter(i=>i.date===key);
+    const shown = evs.slice(0,3);
+    cells += `<div class="day${key===todayStr?' today':''}">
+      <div class="num${dow===0?' sun':dow===6?' sat':''}">${d}</div>
+      ${shown.map(e=>`<button class="ev ${WHO[e.who].cls}${e.done?' fin':''}" data-id="${e.id}" title="${esc(e.text)}">${e.done?'済 ':''}${esc(e.text)}</button>`).join('')}
+      ${evs.length>3?`<div class="more">ほか${evs.length-3}件</div>`:''}
+    </div>`;
+  }
+
+  const noDate = visibleScope().filter(i=>!i.date && !(hideDone && i.done));
+  $('#view').innerHTML = `
+    <div class="cal-head">
+      <button class="btn ghost" id="prevM" aria-label="前の月">‹</button>
+      <div class="m">${calYear}年 ${calMonth+1}月</div>
+      <button class="btn ghost" id="nextM" aria-label="次の月">›</button>
+    </div>
+    <div class="grid">
+      ${['日','月','火','水','木','金','土'].map((n,i)=>`<div class="dow ${i===0?'n':i===6?'s':''}">${n}</div>`).join('')}
+      ${cells}
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--suika)"></i>${WHO.mom.label}</span>
+      <span><i style="background:var(--ai)"></i>${WHO.dad.label}</span>
+      <span><i style="background:var(--wakatake)"></i>${WHO.kid.label}</span>
+    </div>
+    <div class="unscheduled">
+      <div class="group-head"><span>日にち未定</span><span class="n">${noDate.length}件</span><span class="line"></span></div>
+      ${noDate.length ? `<ul class="items">${noDate.map(itemHTML).join('')}</ul>`
+                      : `<div class="empty">ぜんぶ日にちが決まっています。</div>`}
+    </div>`;
+
+  $('#prevM').onclick = ()=>{ calMonth--; if(calMonth<0){calMonth=11;calYear--;} render(); };
+  $('#nextM').onclick = ()=>{ calMonth++; if(calMonth>11){calMonth=0;calYear++;} render(); };
+  $('#view').querySelectorAll('.ev').forEach(b=>{
+    b.onclick = ()=>{ editingId = b.dataset.id; mode='list'; syncMode(); render(); };
+  });
+  bindList();
+}
+
+/* ---------- helpers ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmt(s){ const [y,m,d] = s.split('-').map(Number);
+  const w = ['日','月','火','水','木','金','土'][new Date(y,m-1,d).getDay()];
+  return `${m}月${d}日(${w})`; }
+
+function render(){ renderTabs(); renderProgress(); mode==='list' ? renderList() : renderCal(); }
+function syncMode(){
+  $('#tabList').setAttribute('aria-pressed', mode==='list');
+  $('#tabCal').setAttribute('aria-pressed', mode==='cal');
+}
+
+/* ---------- events ---------- */
+$('#newWho').innerHTML = Object.entries(WHO).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+$('#addBtn').onclick = ()=>{
+  const t = $('#newText').value.trim();
+  if(!t){ $('#newText').focus(); toast('やりたいことを書いてください'); return; }
+  items.push({id:uid(), who:$('#newWho').value, text:t, date:$('#newDate').value||null, done:false});
+  $('#newText').value=''; $('#newDate').value='';
+  persist(); render(); toast('ふやしました');
+};
+$('#newText').onkeydown = e => { if(e.key==='Enter') $('#addBtn').click(); };
+$('#tabList').onclick = ()=>{ mode='list'; syncMode(); render(); };
+$('#tabCal').onclick = ()=>{ mode='cal'; syncMode(); render(); };
+$('#hideDone').onchange = e => { hideDone = e.target.checked; render(); };
+$('#exportBtn').onclick = ()=>{
+  const txt = Object.entries(WHO).map(([k,v])=>{
+    const g = items.filter(i=>i.who===k);
+    return `【${v.label}】\n` + g.map(i=>`${i.done?'✔':'・'} ${i.text}${i.date?`（${fmt(i.date)}）`:''}`).join('\n');
+  }).join('\n\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('コピーしました'), ()=>toast('コピーできませんでした'));
+};
+$('#saveFileBtn').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(items,null,1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `natsuyasumi-${ymd(new Date())}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('書き出しました');
+};
+$('#loadFileBtn').onclick = ()=> $('#fileInput').click();
+$('#fileInput').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(!Array.isArray(d) || !d.every(x=>x && x.text && WHO[x.who])) throw 0;
+      items = d.map(x=>({id:x.id||uid(), who:x.who, text:String(x.text), date:x.date||null, done:!!x.done}));
+      editingId = null; persist(); render(); toast('読み込みました');
+    }catch(err){ toast('このファイルは読み込めません'); }
+  };
+  r.readAsText(f); e.target.value = '';
+};
+$('#resetBtn').onclick = ()=>{
+  if(confirm('書き足したことも消えて、最初のリストに戻ります。いいですか？')){
+    items = seedItems(); editingId=null; persist(); render(); toast('もどしました');
+  }
+};
+
+load(); render();
+</script>
+</body>
+</html>
