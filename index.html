@@ -53,9 +53,6 @@ h1 .sun{color:var(--suika)}
 .card-title{font-family:var(--disp);font-weight:700;font-size:14px;color:var(--ai)}
 .count{font-family:var(--disp);font-weight:900;color:var(--suika);font-size:22px;line-height:1}
 .count small{font-size:12px;color:#8a8070;font-weight:500;margin-left:2px}
-.dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
-.dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--usu);background:#fff}
-.dot.on{background:var(--suika);border-color:var(--suika)}
 
 /* ---------- controls ---------- */
 .tabs{display:flex;gap:6px;margin:20px 0 0;flex-wrap:wrap}
@@ -174,6 +171,28 @@ li.item.done .text{color:#9a9080;text-decoration:line-through;text-decoration-co
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
 .unscheduled{margin-top:20px}
 
+/* month/week toggle */
+.calswitch{display:flex;gap:6px;justify-content:center;margin:4px 0 2px}
+.calswitch button{
+  font-family:var(--disp);font-weight:700;font-size:12px;padding:6px 16px;border-radius:999px;
+  border:2px solid var(--ai);background:#fff;color:var(--ai);cursor:pointer;line-height:1
+}
+.calswitch button[aria-pressed="true"]{background:var(--ai);color:var(--kinari)}
+
+/* week view */
+.week{display:flex;flex-direction:column;gap:6px}
+.wday{background:#fff;border:1.5px solid #e8dfc9;border-radius:10px;padding:8px 10px}
+.wday.today{border-color:var(--suika);box-shadow:0 0 0 2px rgba(217,62,51,.18)}
+.wday-h{margin-bottom:5px}
+.wday-h .num{font-family:var(--disp);font-weight:700;color:var(--ai);font-size:13px}
+.wday-h .num.sun{color:var(--suika)}.wday-h .num.sat{color:var(--sora)}
+.wevs{display:flex;flex-direction:column;gap:4px}
+.wevs .ev{white-space:normal}
+.wnone{font-size:11.5px;color:#a9a091}
+
+/* カレンダータブでは書き出し等の操作ボタンを隠す */
+body.mode-cal .footer-acts{display:none}
+
 footer{margin-top:34px;text-align:center;font-size:11.5px;color:#a9a091;line-height:1.8}
 .footer-acts{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .sync{display:inline-block;margin-left:4px;font-weight:700}
@@ -205,7 +224,6 @@ footer{margin-top:34px;text-align:center;font-size:11.5px;color:#a9a091;line-hei
         <span class="card-title">できたこと</span>
         <span class="count"><span id="cnt">0</span><small>/ <span id="tot">0</span></small></span>
       </div>
-      <div class="dots" id="dots" aria-hidden="true"></div>
     </div>
   </header>
 
@@ -272,7 +290,8 @@ let filter = 'all';
 let mode = 'list';
 let hideDone = false;
 let editingId = null;
-let calYear = 2026, calMonth = 7; // 0-indexed: 7 = 8月
+let calRef = (()=>{ const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); })(); // 参照日（初期＝今日）
+let calView = 'month'; // 'month'（1ヶ月）| 'week'（1週間）
 let rev = 0, syncState = 'offline';
 
 const $ = s => document.querySelector(s);
@@ -396,7 +415,6 @@ function renderProgress(){
   const list = visibleScope();
   const done = list.filter(i=>i.done).length;
   $('#cnt').textContent = done; $('#tot').textContent = list.length;
-  $('#dots').innerHTML = list.map(i=>`<span class="dot${i.done?' on':''}"></span>`).join('');
 }
 
 function visibleScope(){ return filter==='all' ? items : items.filter(i=>i.who===filter); }
@@ -478,38 +496,70 @@ function bindList(){
 }
 
 /* ---------- calendar view ---------- */
-function renderCal(){
-  const first = new Date(calYear, calMonth, 1);
-  const days = new Date(calYear, calMonth+1, 0).getDate();
-  const pad = first.getDay();
-  const scope = visibleScope().filter(i=>i.date);
-  const today = new Date(); const todayStr = ymd(today);
+const DOW = ['日','月','火','水','木','金','土'];
+function evBtn(e){
+  return `<button class="ev ${WHO[e.who].cls}${e.done?' fin':''}" data-id="${e.id}" title="${esc(e.text)}">${e.done?'済 ':''}${esc(e.text)}</button>`;
+}
+function stepCal(dir){
+  if(calView==='month') calRef = new Date(calRef.getFullYear(), calRef.getMonth()+dir, 1);
+  else                  calRef = new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate()+dir*7);
+  render();
+}
 
-  let cells = '';
-  for(let i=0;i<pad;i++) cells += `<div class="day pad"></div>`;
-  for(let d=1; d<=days; d++){
-    const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    const dow = new Date(calYear, calMonth, d).getDay();
-    const evs = scope.filter(i=>i.date===key);
-    const shown = evs.slice(0,3);
-    cells += `<div class="day${key===todayStr?' today':''}">
-      <div class="num${dow===0?' sun':dow===6?' sat':''}">${d}</div>
-      ${shown.map(e=>`<button class="ev ${WHO[e.who].cls}${e.done?' fin':''}" data-id="${e.id}" title="${esc(e.text)}">${e.done?'済 ':''}${esc(e.text)}</button>`).join('')}
-      ${evs.length>3?`<div class="more">ほか${evs.length-3}件</div>`:''}
+function renderCal(){
+  const scope = visibleScope().filter(i=>i.date);
+  const todayStr = ymd(new Date());
+  let head = '', body = '';
+
+  if(calView === 'month'){
+    const y = calRef.getFullYear(), mo = calRef.getMonth();
+    const days = new Date(y, mo+1, 0).getDate();
+    const pad = new Date(y, mo, 1).getDay();
+    let cells = '';
+    for(let i=0;i<pad;i++) cells += `<div class="day pad"></div>`;
+    for(let d=1; d<=days; d++){
+      const dt = new Date(y, mo, d), key = ymd(dt), dow = dt.getDay();
+      const evs = scope.filter(x=>x.date===key), shown = evs.slice(0,3);
+      cells += `<div class="day${key===todayStr?' today':''}">
+        <div class="num${dow===0?' sun':dow===6?' sat':''}">${d}</div>
+        ${shown.map(evBtn).join('')}
+        ${evs.length>3?`<div class="more">ほか${evs.length-3}件</div>`:''}
+      </div>`;
+    }
+    head = `${y}年 ${mo+1}月`;
+    body = `<div class="grid">
+      ${DOW.map((n,i)=>`<div class="dow ${i===0?'n':i===6?'s':''}">${n}</div>`).join('')}
+      ${cells}
     </div>`;
+  } else {
+    const start = new Date(calRef); start.setDate(calRef.getDate() - calRef.getDay());
+    const end = new Date(start); end.setDate(start.getDate()+6);
+    let rows = '';
+    for(let i=0;i<7;i++){
+      const dt = new Date(start); dt.setDate(start.getDate()+i);
+      const key = ymd(dt), dow = dt.getDay();
+      const evs = scope.filter(x=>x.date===key);
+      rows += `<div class="wday${key===todayStr?' today':''}">
+        <div class="wday-h"><span class="num${dow===0?' sun':dow===6?' sat':''}">${dt.getMonth()+1}/${dt.getDate()}（${DOW[dow]}）</span></div>
+        <div class="wevs">${evs.length ? evs.map(evBtn).join('') : `<span class="wnone">予定なし</span>`}</div>
+      </div>`;
+    }
+    head = `${start.getMonth()+1}月${start.getDate()}日 〜 ${end.getMonth()+1}月${end.getDate()}日`;
+    body = `<div class="week">${rows}</div>`;
   }
 
   const noDate = visibleScope().filter(i=>!i.date && !(hideDone && i.done));
   $('#view').innerHTML = `
+    <div class="calswitch">
+      <button id="calMonth" aria-pressed="${calView==='month'}">1ヶ月</button>
+      <button id="calWeek" aria-pressed="${calView==='week'}">1週間</button>
+    </div>
     <div class="cal-head">
-      <button class="btn ghost" id="prevM" aria-label="前の月">‹</button>
-      <div class="m">${calYear}年 ${calMonth+1}月</div>
-      <button class="btn ghost" id="nextM" aria-label="次の月">›</button>
+      <button class="btn ghost" id="prevC" aria-label="前へ">‹</button>
+      <div class="m">${head}</div>
+      <button class="btn ghost" id="nextC" aria-label="次へ">›</button>
     </div>
-    <div class="grid">
-      ${['日','月','火','水','木','金','土'].map((n,i)=>`<div class="dow ${i===0?'n':i===6?'s':''}">${n}</div>`).join('')}
-      ${cells}
-    </div>
+    ${body}
     <div class="legend">
       <span><i style="background:var(--suika)"></i>${WHO.mom.label}</span>
       <span><i style="background:var(--ai)"></i>${WHO.dad.label}</span>
@@ -522,12 +572,13 @@ function renderCal(){
         : `<div class="empty">ぜんぶ日にちが決まっています。</div>`}
     </div>`;
 
-  $('#prevM').onclick = ()=>{ calMonth--; if(calMonth<0){calMonth=11;calYear--;} render(); };
-  $('#nextM').onclick = ()=>{ calMonth++; if(calMonth>11){calMonth=0;calYear++;} render(); };
+  $('#calMonth').onclick = ()=>{ calView='month'; render(); };
+  $('#calWeek').onclick = ()=>{ calView='week'; render(); };
+  $('#prevC').onclick = ()=> stepCal(-1);
+  $('#nextC').onclick = ()=> stepCal(1);
   $('#view').querySelectorAll('.ev').forEach(b=>{
     b.onclick = ()=>{ editingId = b.dataset.id; mode='list'; syncMode(); render(); };
   });
-  bindList();
 }
 
 /* ---------- helpers ---------- */
@@ -537,7 +588,12 @@ function fmt(s){ const [y,m,d] = s.split('-').map(Number);
   const w = ['日','月','火','水','木','金','土'][new Date(y,m-1,d).getDay()];
   return `${m}月${d}日(${w})`; }
 
-function render(){ renderTabs(); renderProgress(); mode==='list' ? renderList() : renderCal(); }
+function applyModeLayout(){
+  document.body.classList.toggle('mode-cal', mode==='cal');
+  const add = $('.add'), view = $('#view');
+  if(add && view){ mode==='cal' ? view.after(add) : view.before(add); } // カレンダーでは入力欄を下へ
+}
+function render(){ renderTabs(); renderProgress(); mode==='list' ? renderList() : renderCal(); applyModeLayout(); }
 function syncMode(){
   $('#tabList').setAttribute('aria-pressed', mode==='list');
   $('#tabCal').setAttribute('aria-pressed', mode==='cal');
